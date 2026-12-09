@@ -55,8 +55,8 @@ Nesta primeira etapa, o desenvolvimento será concentrado no **front-end**, com 
 
 ## 🚧 Etapas de desenvolvimento
 
-- [ ] Desenvolver as interfaces do front-end em HTML e CSS.
-- [ ] Construir as telas de gestão de mercadorias e funcionários.
+- [ X ] Desenvolver as interfaces do front-end em HTML e CSS.
+- [ X ] Construir as telas de gestão de mercadorias e funcionários.
 - [ ] Definir a arquitetura e desenvolver o back-end em Python.
 - [ ] Modelar e implementar o banco de dados.
 - [ ] Integrar o front-end ao back-end.
