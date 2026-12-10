@@ -1,9 +1,12 @@
 # 📦 Sistema de Gestão de Mercadorias e Funcionários
 
 ![Status](https://img.shields.io/badge/Status-Em%20desenvolvimento-orange)
-![HTML](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
-![CSS](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![HTML5](https://img.shields.io/badge/HTML5-21262D?style=for-the-badge&logo=html5&logoColor=D07764)
+![CSS3](https://img.shields.io/badge/CSS3-21262D?style=for-the-badge&logo=css&logoColor=81A4CD)
+![JavaScript](https://img.shields.io/badge/JavaScript-21262D?style=for-the-badge&logo=javascript&logoColor=D4C078)
+![Python](https://img.shields.io/badge/Python-21262D?style=for-the-badge&logo=python&logoColor=81A4CD)
+![GitHub](https://img.shields.io/badge/GitHub-21262D?style=for-the-badge&logo=github&logoColor=FFFFFF)
+![Git](https://img.shields.io/badge/Git-21262D?style=for-the-badge&logo=git&logoColor=D07764)
 
 ## 📖 Sobre o projeto
 
