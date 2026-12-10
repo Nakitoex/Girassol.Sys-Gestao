@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+    <head>
+        <meta charset="utf-8"/>
+        <meta content="width=device-width, initial-scale=1" name="viewport"/>
+        <title>
+            Girassol | Gestão de Varejo
+        </title>
+        <link href="./style.css" rel="stylesheet"/>
+        <script defer="" src="./script.js">
+        </script>
+    </head>
+    <body>
+        <aside>
+            <div class="brand">
+                <span class="logo">
+                    ✳
+                </span>
+                <div>
+                    <b>
+                        girassol.
+                    </b>
+                    <small>
+                        GESTÃO DE VAREJO
+                    </small>
+                </div>
+            </div>
+            <div class="store">
+                <strong>
+                    Mercado Girassol
+                </strong>
+                <small>
+                    Unidade principal
+                </small>
+            </div>
+            <nav>
+                <small>
+                    OPERAÇÃO
+                </small>
+                <button class="active" data-page="dashboard">
+                    ▦   Visão geral
+                </button>
+                <button data-page="products">
+                    ▤   Produtos
+                </button>
+                <button data-page="stock">
+                    ▣   Estoque
+                </button>
+                <button data-page="sales">
+                    ⊞   Frente de caixa
+                </button>
+                <small>
+                    ADMINISTRAÇÃO
+                </small>
+                <button data-page="team">
+                    ♙   Funcionários
+                </button>
+                <button data-page="suppliers">
+                    ▱   Fornecedores
+                </button>
+                <button data-page="finance">
+                    ▥   Financeiro
+                </button>
+            </nav>
+            <div class="connection">
+                <span id="css-status">
+                </span>
+                <span id="js-status">
+                    JavaScript não carregado
+                </span>
+            </div>
+        </aside>
+        <main>
+            <header>
+                <div>
+                    Mercado Girassol /
+                    <strong id="breadcrumb">
+                        Visão geral
+                    </strong>
+                </div>
+                <div class="profile">
+                    <span>
+                        MG
+                    </span>
+                    <div>
+                        <b>
+                            Administrador
+                        </b>
+                        <small id="date">
+                        </small>
+                    </div>
+                </div>
+            </header>
+            <section id="content">
+                <h1>
+                    Carregando sistema...
+                </h1>
+                <p>
+                    Se esta mensagem permanecer, confira o arquivo script.js.
+                </p>
+            </section>
+            <footer>
+                Mercado Girassol · Projeto acadêmico · Ambiente demonstrativo
+            </footer>
+        </main>
+        <dialog id="modal">
+            <form id="form">
+                <h2 id="modal-title">
+                </h2>
+                <div id="fields">
+                </div>
+                <p id="error" role="alert">
+                </p>
+                <div class="actions">
+                    <button id="cancel" type="button">
+                        Cancelar
+                    </button>
+                    <button class="primary" type="submit">
+                        Salvar
+                    </button>
+                </div>
+            </form>
+        </dialog>
+        <input accept=".json,application/json" hidden="" id="file" type="file"/>
+        <div hidden="" id="toast" role="status">
+        </div>
+    </body>
+</html>
