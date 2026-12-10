@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Girassol | Gestão de Varejo</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./script.js" defer></script>
+</head>
+<body>
+  <aside>
+    <div class="brand"><span class="logo">✳</span><div><b>girassol.</b><small>GESTÃO DE VAREJO</small></div></div>
+    <div class="store"><strong>Mercado Girassol</strong><small>Unidade principal</small></div>
+    <nav>
+      <small>OPERAÇÃO</small>
+      <button data-page="dashboard" class="active">▦ &nbsp; Visão geral</button>
+      <button data-page="products">▤ &nbsp; Produtos</button>
+      <button data-page="stock">▣ &nbsp; Estoque</button>
+      <button data-page="sales">⊞ &nbsp; Frente de caixa</button>
+      <small>ADMINISTRAÇÃO</small>
+      <button data-page="team">♙ &nbsp; Funcionários</button>
+      <button data-page="suppliers">▱ &nbsp; Fornecedores</button>
+      <button data-page="finance">▥ &nbsp; Financeiro</button>
+    </nav>
+    <div class="connection"><span id="css-status"></span><span id="js-status">JavaScript não carregado</span></div>
+  </aside>
+  <main>
+    <header><div>Mercado Girassol / <strong id="breadcrumb">Visão geral</strong></div><div class="profile"><span>MG</span><div><b>Administrador</b><small id="date"></small></div></div></header>
+    <section id="content"><h1>Carregando sistema...</h1><p>Se esta mensagem permanecer, confira o arquivo script.js.</p></section>
+    <footer>Mercado Girassol · Projeto acadêmico · Ambiente demonstrativo</footer>
+  </main>
+  <dialog id="modal">
+    <form id="form">
+      <h2 id="modal-title"></h2>
+      <div id="fields"></div>
+      <p id="error" role="alert"></p>
+      <div class="actions"><button type="button" id="cancel">Cancelar</button><button class="primary" type="submit">Salvar</button></div>
+    </form>
+  </dialog>
+  <input id="file" type="file" accept=".json,application/json" hidden>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
