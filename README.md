@@ -81,3 +81,103 @@ As instruções de instalação e execução do back-end serão adicionadas conf
 **Em desenvolvimento — fase inicial de front-end.**
 
 Este repositório será atualizado progressivamente à medida que novas funcionalidades forem desenvolvidas e integradas ao sistema.
+
+## Versionamento do sistema ~~~
+## v0.2.0 | Commercial Preview
+- [ ] Corrigir inconsistências e erros do front-end
+- [ ] Separar os arquivos JavaScript por módulo
+- [ ] Criar catálogo fictício para demonstração
+- [ ] Impedir exclusão acidental do histórico na importação
+- [ ] Aprimorar dashboard e indicadores
+- [ ] Atualizar README, screenshots e CHANGELOG
+- [ ] Preparar demonstração comercial
+- [ ] Apresentar o sistema ao proprietário
+
+## v0.3.0 | Core Foundation
+- [ ] Criar ambiente virtual Python
+- [ ] Configurar Django e Django REST Framework
+- [ ] Configurar PostgreSQL
+- [ ] Modelar entidades e relacionamentos
+- [ ] Criar migrações e restrições de integridade
+- [ ] Implementar API REST
+- [ ] Integrar o front-end à API
+- [ ] Substituir localStorage como fonte principal de dados
+- [ ] Criar rotina de importação e validação do catálogo
+
+## v0.4.0 | Access Control
+- [ ] Implementar tela de login
+- [ ] Implementar autenticação e sessões seguras
+- [ ] Criar perfis de administrador, gerente, caixa e estoquista
+- [ ] Validar permissões no servidor
+- [ ] Implementar recuperação de acesso
+- [ ] Registrar operações administrativas em logs
+- [ ] Proteger dados sensíveis
+
+## v0.5.0 | Inventory Management
+- [ ] Finalizar cadastro e edição de produtos
+- [ ] Implementar inativação de produtos
+- [ ] Suportar múltiplos códigos de barras
+- [ ] Organizar categorias e unidades de medida
+- [ ] Registrar entradas, saídas, perdas e ajustes
+- [ ] Identificar o responsável pela movimentação
+- [ ] Implementar controle de estoque mínimo
+- [ ] Implementar lotes e validade para perecíveis
+- [ ] Criar inventário físico e conciliação de saldos
+- [ ] Testar movimentações simultâneas
+
+## v0.6.0 | Employee Management
+- [ ] Finalizar cadastro e inativação de funcionários
+- [ ] Criar cargos e setores
+- [ ] Implementar gestão de turnos e escalas
+- [ ] Vincular funcionários aos usuários
+- [ ] Criar histórico administrativo de jornadas
+- [ ] Validar os requisitos legais antes de oferecer ponto eletrônico oficial
+
+## v0.7.0 | Sales Management
+- [ ] Implementar registro persistente de vendas
+- [ ] Registrar itens, preços e custos históricos
+- [ ] Suportar quantidades fracionadas e produtos por peso
+- [ ] Implementar abertura e fechamento de caixa demonstrativo
+- [ ] Registrar formas de pagamento
+- [ ] Implementar descontos autorizados
+- [ ] Criar cancelamento e estorno auditáveis
+- [ ] Garantir baixa de estoque em transação atômica
+- [ ] Testar leitores de códigos de barras
+- [ ] Definir integração com o sistema fiscal existente
+
+## v0.8.0 | Business Intelligence
+- [ ] Criar cadastro completo de fornecedores
+- [ ] Criar controle básico de compras
+- [ ] Implementar relatórios por período
+- [ ] Exibir receita, custos e resultado bruto
+- [ ] Criar indicadores de produtos mais vendidos
+- [ ] Criar relatórios de perdas e reposição
+- [ ] Implementar exportação de relatórios
+
+## v0.9.0 | Beta
+- [ ] Implementar testes unitários
+- [ ] Implementar testes de integração
+- [ ] Testar fluxos completos de operação
+- [ ] Testar permissões e segurança
+- [ ] Implementar backup automático
+- [ ] Testar restauração do banco de dados
+- [ ] Configurar HTTPS e ambiente de homologação
+- [ ] Executar projeto-piloto sem substituir o sistema atual
+- [ ] Registrar e corrigir feedbacks
+
+## v1.0.0-rc.1 | Release Candidate
+- [ ] Congelar novas funcionalidades
+- [ ] Corrigir bugs críticos
+- [ ] Validar critérios de aceitação
+- [ ] Obter aprovação do proprietário
+- [ ] Preparar documentação e manual de usuário
+- [ ] Definir suporte e procedimento de recuperação
+
+## v1.0.0 | Stable Release
+- [ ] Publicar release oficial
+- [ ] Configurar ambiente de produção
+- [ ] Migrar dados autorizados e validados
+- [ ] Treinar os funcionários
+- [ ] Ativar monitoramento e backups
+- [ ] Documentar limitações da versão
+- [ ] Definir rotina de manutenção
