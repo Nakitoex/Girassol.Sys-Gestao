@@ -2,7 +2,7 @@
 // Somente DEMO: contas, permissões e terminais visíveis ao navegador.
 // Em produção, substituir por autenticação, autorização e cadastro no Django.
 const DEMO = {
-    version: '0.2.0-alpha.1',
+    version: '0.2.0-alpha.2',
     terminals: ['CX-01', 'CX-02'],
     accounts: [
         { username: 'dono', employeeId: 1, role: 'owner' },
@@ -12,6 +12,7 @@ const DEMO = {
     ],
     password: 'girassol123',
     roles: {
+        terminal: ['sales'],
         owner: ['home','profile','schedule','attendance','dashboard','products','stock','sales','team','suppliers','finance'],
         manager: ['home','profile','schedule','attendance','dashboard','products','stock','sales','team','suppliers','finance'],
         cashier: ['home','profile','schedule','attendance','sales'],
@@ -19,6 +20,7 @@ const DEMO = {
     },
     // Permissões de ação independentes da visibilidade de páginas.
     actions: {
+        terminal: ['add','remove','finish'],
         owner: ['product','move','employee','import','export','add','remove','finish'],
         manager: ['product','move','employee','import','export','add','remove','finish'],
         cashier: ['add','remove','finish'],

@@ -63,6 +63,8 @@ let offset = 0;
 let cart = [];
 let submit;
 let timer;
+let committedState = JSON.stringify(state); // Último estado confirmado no armazenamento.
+let modalBaseline = null;
 
 const labels = {
     home: 'Meu espaço', profile: 'Meu perfil', schedule: 'Minha escala', attendance: 'Meu ponto',
@@ -79,24 +81,49 @@ const labels = {
 // NOTIFICAÇÕES
 // ==========================================
 
-function notify(t) {
-    $('#toast').textContent = t;
-    $('#toast').hidden = false;
-
+// Notificações de interface não são confirmações de gravação.
+function notify(t, kind = 'info') {
+    const toast = $('#toast');
+    toast.replaceChildren();
+    toast.dataset.kind = kind;
+    if (kind === 'commit') {
+        const mascot = document.createElement('img');
+        mascot.src = 'assets/flower-smile.svg'; mascot.alt = ''; mascot.className = 'toast-mascot';
+        toast.append(mascot);
+    }
+    const text = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = kind === 'commit' ? 'Alteração salva' : kind === 'error' ? 'Atenção' : 'Girassol';
+    const message = document.createElement('span'); message.textContent = t;
+    text.append(title, message); toast.append(text);
+    if (kind === 'commit') {
+        const spin = document.createElement('img');
+        spin.src = 'assets/flower-spin.svg'; spin.alt = ''; spin.className = 'commit-spin';
+        toast.append(spin);
+    }
+    toast.hidden = false;
     clearTimeout(timer);
-
-    timer = setTimeout(() => {
-        $('#toast').hidden = true;
-    }, 3500);
+    timer = setTimeout(() => { toast.hidden = true; }, 3500);
 }
 
+// Uma operação de negócio = uma gravação; sem sucesso falso e sem no-op.
+// A chave alpha.1 permanece para preservar os dados da demonstração existente.
 function save(t) {
+    const next = JSON.stringify(state);
+    if (next === committedState) { notify('Nenhuma alteração para salvar.'); return true; }
     try {
-        localStorage.setItem(key, JSON.stringify(state));
-        notify(t);
+        localStorage.setItem(key, next);
+        committedState = next;
     } catch (e) {
-        notify(t + ' (não persistido no navegador)');
+        state = JSON.parse(committedState);
+        // O callback do formulário pode referenciar objetos antigos; reabra para tentar novamente.
+        if ($('#modal').open) $('#modal').close();
+        render();
+        notify('Não foi possível gravar. Alteração desfeita; tente novamente.', 'error');
+        return false;
     }
+    notify(t, 'commit');
+    return true;
 }
 
 // ==========================================
@@ -618,6 +645,7 @@ function modal(t, fields, fn) {
     submit = fn;
 
     $('#modal').showModal();
+    modalBaseline = formSnapshot();
 }
 
 function fail(t) {
@@ -625,9 +653,9 @@ function fail(t) {
     return false;
 }
 
-$('#cancel').onclick = () => {
-    $('#modal').close();
-};
+$('#cancel').onclick = () => { if (allowDiscardForm()) $('#modal').close(); };
+$('#modal').addEventListener('cancel', e => { if (!allowDiscardForm()) e.preventDefault(); });
+$('#modal').addEventListener('close', () => { if (!$('#modal').open) { modalBaseline = null; submit = null; } });
 
 $('#form').onsubmit = e => {
     e.preventDefault();
@@ -749,7 +777,7 @@ function editProduct(id) {
                 });
             }
 
-            save('Produto salvo.');
+            if (!save('Produto salvo.')) return false;
             render();
         }
     );
@@ -811,9 +839,9 @@ function move(id) {
                     ? before - q
                     : q;
 
-            log(p, t, before);
+            if (p.stock !== before) log(p, t, before);
 
-            save('Estoque atualizado.');
+            if (!save('Estoque atualizado.')) return false;
             render();
         }
     );
@@ -914,7 +942,7 @@ function editEmployee(id) {
                 });
             }
 
-            save('Funcionário salvo.');
+            if (!save('Funcionário salvo.')) return false;
             render();
         }
     );
@@ -938,7 +966,7 @@ function salesHistory() {
 
             state.sales.filter(s => session.role !== 'cashier' || s.employeeId === session.employeeId).map(s => [
                 esc(s.date),
-                esc(s.employee),
+                esc(session.role === 'terminal' ? 'Terminal ' + s.terminal : s.employee),
                 esc(s.payment),
                 money(s.total)
             ])
@@ -1216,9 +1244,8 @@ function finish() {
 
     state.sales.unshift(s);
 
+    if (!save('Venda concluída.')) return;
     cart = [];
-
-    save('Venda concluída.');
 
     render();
 }

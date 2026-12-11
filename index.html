@@ -6,8 +6,10 @@
   <meta name="color-scheme" content="light">
   <title>Girassol | Portal do colaborador</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="animations.css">
   <script defer src="demo-config.js"></script>
   <script defer src="script.js"></script>
+  <script defer src="navigation.js"></script>
   <script defer src="portal.js"></script>
 </head>
 <body>
@@ -23,32 +25,35 @@
         <h2 id="login-title">Bem-vindo de volta.</h2><p id="login-description">Acesse seu espaço de trabalho.</p>
         <form id="login-form">
           <div id="terminal-field" class="field" hidden><label for="terminal">ID do caixa</label><input id="terminal" name="terminal" placeholder="CX-01" autocomplete="off" maxlength="20"></div>
-          <div class="field"><label for="username">Matrícula ou usuário</label><input id="username" name="username" required autocomplete="username" placeholder="Ex.: caixa" maxlength="50"></div>
-          <div class="field"><label for="password">Senha</label><input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Sua senha de demonstração"></div>
+          <div class="field" id="username-field"><label for="username">Matrícula ou usuário</label><input id="username" name="username" required autocomplete="username" placeholder="Ex.: caixa" maxlength="50"></div>
+          <div class="field" id="password-field"><label for="password">Senha</label><input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Sua senha de demonstração"></div>
           <p id="login-error" class="form-error" role="alert"></p>
+          <p id="pos-notice" class="notice" hidden>DEMO: acesso por terminal, sem identificação pessoal do operador.</p>
           <button class="primary login-submit" id="login-submit" type="submit">Entrar no meu espaço</button>
         </form>
         <details class="demo-credentials"><summary>Contas para testar a demonstração</summary><div id="demo-accounts"></div><small>Credenciais fictícias. Não utilize senhas reais.</small></details>
       </div>
     </div>
-    <footer class="portal-foot"><span>Mercado Girassol · Portal do colaborador</span><span>v0.2.0-alpha.1 · Somente testes</span></footer>
+    <footer class="portal-foot"><span>Mercado Girassol · Portal do colaborador</span><span>v0.2.0-alpha.2 · Somente testes</span></footer>
   </section>
   <!-- Área autenticada (simulação cliente). A navegação é filtrada em portal.js. -->
   <div id="app" hidden>
-    <aside>
+    <aside id="sidebar">
+      <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-controls="navigation" aria-expanded="true" aria-label="Recolher menu" title="Recolher menu">☰</button>
       <a class="brand wordmark" href="#home" id="brand-home">girassol<span>.</span></a>
       <div class="store"><strong>Mercado Girassol</strong><small>Unidade principal</small></div>
       <nav id="navigation" aria-label="Módulos do sistema"></nav>
       <div class="connection"><span id="css-status"></span><span id="js-status">JavaScript não carregado</span><span>Dados neste navegador</span></div>
     </aside>
     <main>
-      <header><div class="breadcrumb">Girassol / <strong id="breadcrumb">Meu espaço</strong></div><div class="profile"><div class="profile-avatar" id="header-avatar"></div><div><b id="header-name"></b><small id="date"></small></div><button id="logout" type="button">Sair</button></div></header>
+      <header><div class="header-nav"><button id="mobile-menu" type="button" aria-controls="navigation" aria-expanded="true" aria-label="Menu">☰</button><button id="nav-back" type="button" title="Voltar ao módulo anterior" aria-label="Voltar ao módulo anterior">←</button><button id="nav-home" type="button" title="Meu espaço" aria-label="Meu espaço">⌂</button><div class="breadcrumb">Girassol / <strong id="breadcrumb">Meu espaço</strong></div></div><div class="profile"><div class="profile-avatar" id="header-avatar"></div><div><b id="header-name"></b><small id="date"></small></div><button id="logout" type="button">Sair</button></div></header>
       <section id="content" tabindex="-1" aria-label="Área de trabalho"></section>
-      <footer>Sys.Girassol · v0.2.0-alpha.1 · Dados e autenticação simulados</footer>
+      <footer>Sys.Girassol · v0.2.0-alpha.2 · Dados e autenticação simulados</footer>
     </main>
   </div>
   <dialog id="modal"><form id="form"><h2 id="modal-title"></h2><div id="fields"></div><p id="error" role="alert"></p><div class="actions"><button id="cancel" type="button">Cancelar</button><button class="primary" type="submit">Salvar</button></div></form></dialog>
   <input accept=".json,application/json" hidden id="file" type="file">
-  <div hidden id="toast" role="status"></div>
+  <div hidden id="toast" role="status" aria-live="polite"></div>
+  <div hidden id="login-loading" role="status"><img src="assets/flower-spin.svg" alt=""><span>Preparando seu ambiente…</span></div>
 </body>
 </html>

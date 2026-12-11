@@ -14,7 +14,7 @@ const moduleInfo = {
     attendance: ['Meu ponto','Consultar registros ilustrativos','10']
 };
 let loginMode = 'work';
-function employee() { return session && state.team.find(e => e.id === session.employeeId); }
+function employee() { return session && (session.role === 'terminal' ? {id:null,name:'Terminal '+session.terminal,role:'Caixa demonstrativo'} : state.team.find(e => e.id === session.employeeId)); }
 function initials(name) { return String(name).split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase(); }
 function scheduleFor(e) {
     // Horários meramente ilustrativos; não inferem presença real.
@@ -27,8 +27,14 @@ function setMode(mode) {
     $('#tab-pos').setAttribute('aria-pressed', String(pos));
     $('#terminal-field').hidden = !pos;
     $('#terminal').required = pos;
+    for (const id of ['username','password']) {
+        $('#'+id+'-field').hidden = pos;
+        $('#'+id).required = !pos;
+        $('#'+id).disabled = pos;
+    }
+    $('#pos-notice').hidden = !pos;
     $('#login-title').textContent = pos ? 'Seu caixa, pronto para começar.' : 'Bem-vindo de volta.';
-    $('#login-description').textContent = pos ? 'Identifique o terminal e entre com sua conta.' : 'Acesse seu espaço de trabalho.';
+    $('#login-description').textContent = pos ? 'Informe somente o ID do terminal de demonstração.' : 'Acesse seu espaço de trabalho.';
     $('#login-submit').textContent = pos ? 'Entrar na frente de caixa' : 'Entrar no meu espaço';
     $('#login-error').textContent = '';
 }
@@ -36,7 +42,7 @@ function buildNavigation() {
     const groups = [['MEU ESPAÇO',['home','profile','schedule','attendance']],['OPERAÇÃO',['dashboard','products','stock','sales']],['ADMINISTRAÇÃO',['team','suppliers','finance']]];
     $('#navigation').innerHTML = groups.map(([title,pages])=> {
         const allowed = pages.filter(canAccess);
-        return allowed.length ? `<small>${title}</small>${allowed.map(p=>`<button type="button" data-page="${p}">${labels[p]}</button>`).join('')}` : '';
+        return allowed.length ? `<small>${title}</small>${allowed.map(p=>`<button type="button" data-page="${p}" title="${labels[p]}" aria-label="${labels[p]}"><span class="nav-icon" aria-hidden="true">${navIcons[p]}</span><span class="nav-label">${labels[p]}</span></button>`).join('')}` : '';
     }).join('');
     $('#navigation').querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.page));
 }
@@ -65,43 +71,57 @@ function personalSchedule() {
 function personalAttendance() {
     return heading('Meu ponto','Consulta demonstrativa. Não registra ponto oficial.')+panel('Exemplo de histórico',table(['Dia','Evento','Horário'],[['Dia anterior (exemplo)','Entrada',scheduleFor(employee())[0]],['Dia anterior (exemplo)','Saída',scheduleFor(employee())[2]]]))+`<p class="notice">Nenhum registro real de ponto é coletado nesta versão.</p>`;
 }
-function login(e) {
+// Interface pronta para uma futura autenticação assíncrona (Django).
+// A demo resolve imediatamente: nenhum atraso artificial é introduzido.
+async function authenticateDemo() {
+    if (loginMode === 'pos') {
+        const terminal = $('#terminal').value.trim().toUpperCase();
+        if (!DEMO.terminals.includes(terminal)) throw Error('ID de caixa inválido. Use CX-01 ou CX-02.');
+        return {role:'terminal', employeeId:null, terminal};
+    }
+    const username = $('#username').value.trim().toLowerCase();
+    const account = DEMO.accounts.find(a=>a.username===username || `mg-${String(a.employeeId).padStart(3,'0')}`===username);
+    if (!account || $('#password').value !== DEMO.password || !state.team.some(e=>e.id===account.employeeId)) throw Error('Usuário ou senha de demonstração inválidos.');
+    return {...account, terminal:null};
+}
+async function login(e) {
     e.preventDefault();
-    const username=$('#username').value.trim().toLowerCase();
-    const account=DEMO.accounts.find(a=>a.username===username || `mg-${String(a.employeeId).padStart(3,'0')}`===username);
-    const terminal=$('#terminal').value.trim().toUpperCase();
-    const error=$('#login-error');
-    if (!account || $('#password').value !== DEMO.password || !state.team.some(e=>e.id===account.employeeId)) { error.textContent='Usuário ou senha de demonstração inválidos.'; return; }
-    if (loginMode==='pos' && !DEMO.terminals.includes(terminal)) { error.textContent='ID de caixa inválido. Use CX-01 ou CX-02.'; return; }
-    if (loginMode==='pos' && !DEMO.roles[account.role].includes('sales')) { error.textContent='Este perfil não possui acesso ao caixa.'; return; }
-    session={...account, terminal:loginMode==='pos'?terminal:null};
-    $('#login-form').reset(); error.textContent='';
-    $('#portal').hidden=true; $('#app').hidden=false;
-    $('#header-name').textContent=employee().name;
-    $('#header-avatar').textContent=initials(employee().name);
-    buildNavigation();
-    go(loginMode==='pos'?'sales':'home');
+    if (session || $('#login-submit').disabled) return;
+    const error = $('#login-error');
+    const button = $('#login-submit');
+    button.disabled = true; $('#login-loading').hidden = false;
+    try {
+        session = await authenticateDemo();
+        $('#login-form').reset(); error.textContent='';
+        $('#portal').hidden=true; $('#app').hidden=false;
+        $('#header-name').textContent=employee().name;
+        $('#header-avatar').textContent=initials(employee().name);
+        buildNavigation();
+        startNavigation(session.role === 'terminal' ? 'sales' : 'home');
+        animateEntry($('#app'));
+    } catch (err) { error.textContent=err.message; }
+    finally { button.disabled=false; $('#login-loading').hidden=true; }
 }
 function logout() {
+    if (!allowDiscardForm()) return;
     if (cart.length && !confirm('Existe uma venda não finalizada. Sair e descartar o carrinho?')) return;
     if ($('#modal').open) $('#modal').close();
+    const wasTerminal = session?.role === 'terminal';
     session=null; cart=[]; submit=null; query=''; offset=0; filter='all';
+    endNavigation();
+    $('#toast').hidden=true; clearTimeout(timer);
     $('#content').innerHTML=''; $('#navigation').innerHTML=''; $('#app').hidden=true; $('#portal').hidden=false;
-    $('#login-form').reset(); setMode(location.hash==='#caixa'?'pos':'work');
-    historyReplaceLogin(); $('#username').focus();
+    $('#login-form').reset(); setMode(wasTerminal?'pos':'work');
+    historyReplaceLogin(); animateEntry($('#portal'));
+    $(wasTerminal?'#terminal':'#username').focus();
 }
 function historyReplaceLogin() { window.history.replaceState(null,'',loginMode==='pos'?'#caixa':'#login'); }
 $('#tab-work').onclick=()=>{setMode('work');historyReplaceLogin();};
 $('#tab-pos').onclick=()=>{setMode('pos');historyReplaceLogin();};
 $('#login-form').onsubmit=login;
 $('#logout').onclick=logout;
-$('#brand-home').onclick=e=>{e.preventDefault();go('home');};
+$('#brand-home').onclick=e=>{e.preventDefault();go(defaultRoute());};
 $('#demo-accounts').innerHTML=DEMO.accounts.map(a=>`<div><strong>${a.username}</strong><span>MG-${String(a.employeeId).padStart(3,'0')}</span></div>`).join('')+`<p>Senha comum: <code>${DEMO.password}</code><br>Terminais: ${DEMO.terminals.join(', ')}</p>`;
-window.addEventListener('hashchange',()=>{
-    const p=location.hash.slice(1);
-    if (!session) { setMode(p==='caixa'?'pos':'work'); return; }
-    if (p!==page) go(p);
-});
 setMode(location.hash==='#caixa'?'pos':'work');
 $('#date').textContent=new Date().toLocaleDateString('pt-BR');
 $('#js-status').textContent='● JavaScript conectado';
