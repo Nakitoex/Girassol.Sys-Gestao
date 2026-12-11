@@ -1,0 +1,4 @@
+[
+  {"code":"2001","name":"Açúcar cristal · 1 kg","price":5.49,"cost":3.80,"stock":20,"min":5,"supplier":"Fornecedor Demo E","ean":""},
+  {"code":"2002","name":"Farinha de trigo · 1 kg","price":6.99,"cost":4.20,"stock":10,"min":3,"supplier":"Fornecedor Demo E","ean":""}
+]
