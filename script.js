@@ -126,8 +126,30 @@ function save(t) {
     return true;
 }
 
-// NAVEGAÇÃO: implementação em navigation.js.
-function go(p) { return navigate(p); }
+// ==========================================
+// NAVEGAÇÃO
+// ==========================================
+
+function go(p) {
+    if (!session) return;
+    if (!canAccess(p)) { notify('Acesso não permitido neste perfil.'); p = 'home'; }
+    page = p;
+    window.history.replaceState(null, '', '#' + p);
+    query = '';
+    filter = 'all';
+    offset = 0;
+
+    $('#breadcrumb').textContent = labels[p];
+
+    document.querySelectorAll('nav button').forEach(b => {
+        b.classList.toggle(
+            'active',
+            b.dataset.page === p
+        );
+    });
+
+    render();
+}
 
 // ==========================================
 // COMPONENTES VISUAIS
@@ -942,7 +964,7 @@ function salesHistory() {
                 'Total'
             ],
 
-            state.sales.filter(s => session.role === 'terminal' ? s.terminal === session.terminal : session.role !== 'cashier' || s.employeeId === session.employeeId).map(s => [
+            state.sales.filter(s => session.role !== 'cashier' || s.employeeId === session.employeeId).map(s => [
                 esc(s.date),
                 esc(session.role === 'terminal' ? 'Terminal ' + s.terminal : s.employee),
                 esc(s.payment),
@@ -992,7 +1014,7 @@ function sales() {
 
                     <div class="field">
 
-                        <label>${session.role === 'terminal' ? 'Identificação demonstrativa' : 'Operador autenticado'}</label>
+                        <label>Operador autenticado</label>
                         <strong>${esc(employee().name)}</strong>
                         ${session.terminal ? `<small>Terminal: ${esc(session.terminal)}</small>` : `<label for="sale-terminal">ID do caixa</label><select id="sale-terminal"><option value="">Selecione um terminal</option>${DEMO.terminals.map(t=>`<option>${t}</option>`).join('')}</select>`}
                     </div>
@@ -1384,7 +1406,6 @@ function render() {
 
         saleResults();
         drawCart();
-        restoreSaleControls();
         $('#saleSearch').focus();
     }
 }
@@ -1414,8 +1435,8 @@ $('#file').onchange = async e => {
         if (!additions.length) return notify('Nenhum código novo para importar.');
         if (!confirm(`Adicionar ${additions.length} produtos novos? Códigos existentes serão ignorados.`)) return;
         state.products.push(...additions);
-        if (!save(`${additions.length} produtos adicionados; histórico preservado.`)) return;
-        if (page === 'products') render(); else go('products');
+        save(`${additions.length} produtos adicionados; histórico preservado.`);
+        go('products');
     } catch (e) { notify('Não foi possível importar: '+e.message); }
     finally { $('#file').value=''; }
 };
