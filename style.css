@@ -703,3 +703,16 @@ nav small { margin:15px 12px 6px; }
     .profile { gap:6px; }
 }
 @media(prefers-reduced-motion:reduce) { #app aside,#app main { transition:none; } }
+
+/* alpha.2 | Hover mais escuro sem perder a indicação do módulo ativo. */
+#navigation button:hover, #navigation button:focus-visible {
+    background: #241a14;
+    color: #fff;
+    filter: none;
+}
+#navigation button.active:hover, #navigation button.active:focus-visible {
+    background: #241a14;
+    box-shadow: inset 3px 0 var(--gold);
+}
+.module-tile:hover, .module-tile:focus-visible { background: #e9e3d7; }
+.module-tile.featured:hover, .module-tile.featured:focus-visible { background: #bd973a; }

@@ -101,9 +101,28 @@ function notify(t, kind = 'info') {
         spin.src = 'assets/flower-spin.svg'; spin.alt = ''; spin.className = 'commit-spin';
         toast.append(spin);
     }
-    toast.hidden = false;
+    // Cancela inclusive a saída anterior quando chega uma nova notificação.
     clearTimeout(timer);
-    timer = setTimeout(() => { toast.hidden = true; }, 3500);
+    toast.classList.remove('toast-enter', 'toast-exit');
+    toast.hidden = false;
+    void toast.offsetWidth; // Reinicia a animação em notificações consecutivas.
+    toast.classList.add('toast-enter');
+    timer = setTimeout(() => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            toast.hidden = true;
+            toast.classList.remove('toast-enter');
+            return;
+        }
+        toast.classList.remove('toast-enter');
+        toast.classList.add('toast-exit');
+        // Lê a duração do CSS; permite ajustar a saída sem alterar o JS.
+        const duration = getComputedStyle(toast).animationDuration.split(',')[0].trim();
+        const exitMs = parseFloat(duration) * (duration.endsWith('ms') ? 1 : 1000);
+        timer = setTimeout(() => {
+            toast.hidden = true;
+            toast.classList.remove('toast-exit');
+        }, Number.isFinite(exitMs) ? exitMs : 260);
+    }, 3500);
 }
 
 // Uma operação de negócio = uma gravação; sem sucesso falso e sem no-op.
@@ -126,30 +145,8 @@ function save(t) {
     return true;
 }
 
-// ==========================================
-// NAVEGAÇÃO
-// ==========================================
-
-function go(p) {
-    if (!session) return;
-    if (!canAccess(p)) { notify('Acesso não permitido neste perfil.'); p = 'home'; }
-    page = p;
-    window.history.replaceState(null, '', '#' + p);
-    query = '';
-    filter = 'all';
-    offset = 0;
-
-    $('#breadcrumb').textContent = labels[p];
-
-    document.querySelectorAll('nav button').forEach(b => {
-        b.classList.toggle(
-            'active',
-            b.dataset.page === p
-        );
-    });
-
-    render();
-}
+// NAVEGAÇÃO: implementação em navigation.js.
+function go(p) { return navigate(p); }
 
 // ==========================================
 // COMPONENTES VISUAIS
@@ -964,7 +961,7 @@ function salesHistory() {
                 'Total'
             ],
 
-            state.sales.filter(s => session.role !== 'cashier' || s.employeeId === session.employeeId).map(s => [
+            state.sales.filter(s => session.role === 'terminal' ? s.terminal === session.terminal : session.role !== 'cashier' || s.employeeId === session.employeeId).map(s => [
                 esc(s.date),
                 esc(session.role === 'terminal' ? 'Terminal ' + s.terminal : s.employee),
                 esc(s.payment),
@@ -1014,7 +1011,7 @@ function sales() {
 
                     <div class="field">
 
-                        <label>Operador autenticado</label>
+                        <label>${session.role === 'terminal' ? 'Identificação demonstrativa' : 'Operador autenticado'}</label>
                         <strong>${esc(employee().name)}</strong>
                         ${session.terminal ? `<small>Terminal: ${esc(session.terminal)}</small>` : `<label for="sale-terminal">ID do caixa</label><select id="sale-terminal"><option value="">Selecione um terminal</option>${DEMO.terminals.map(t=>`<option>${t}</option>`).join('')}</select>`}
                     </div>
@@ -1406,6 +1403,7 @@ function render() {
 
         saleResults();
         drawCart();
+        restoreSaleControls();
         $('#saleSearch').focus();
     }
 }
@@ -1435,8 +1433,8 @@ $('#file').onchange = async e => {
         if (!additions.length) return notify('Nenhum código novo para importar.');
         if (!confirm(`Adicionar ${additions.length} produtos novos? Códigos existentes serão ignorados.`)) return;
         state.products.push(...additions);
-        save(`${additions.length} produtos adicionados; histórico preservado.`);
-        go('products');
+        if (!save(`${additions.length} produtos adicionados; histórico preservado.`)) return;
+        if (page === 'products') render(); else go('products');
     } catch (e) { notify('Não foi possível importar: '+e.message); }
     finally { $('#file').value=''; }
 };

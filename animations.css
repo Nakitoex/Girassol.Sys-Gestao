@@ -16,13 +16,35 @@ dialog[open]::backdrop { animation:fade-in var(--motion-dialog) ease both; }
 #login-loading { position:fixed; inset:0; z-index:40; display:grid; place-content:center; justify-items:center; gap:14px; background:var(--paper); color:var(--brown); }
 #login-loading img { width:64px; animation:continuous-spin 1.6s linear infinite; }
 @keyframes continuous-spin { to { transform:rotate(360deg); } }
-#toast { display:flex; align-items:center; gap:12px; max-width:min(400px,calc(100vw - 28px)); padding:14px 16px; border-radius:7px; box-shadow:0 6px 24px #36292124; animation:soft-in 250ms var(--ease-soft) both; }
-#toast strong, #toast span { display:block; }
-#toast span { font-size:13px; margin-top:3px; overflow-wrap:anywhere; }
+/* Toast: dimensões ampliadas em 20%, sem scale que conflite com o slide. */
+:root { --toast-enter:320ms; --toast-exit:260ms; }
+#toast {
+    display:flex; align-items:center; gap:14.4px;
+    max-width:min(480px,calc(100vw - 28px));
+    padding:16.8px 19.2px; border-radius:8.4px;
+    box-shadow:0 6px 24px #36292124; font-size:16.8px;
+}
+#toast > div { min-width:0; }
+#toast strong, #toast span { display:block; overflow-wrap:anywhere; }
+#toast span { font-size:15.6px; margin-top:3.6px; }
 #toast[data-kind="commit"] { color:var(--brown); background:#fffaf0; border:1px solid #d4af50; }
 #toast[data-kind="error"] { background:#813c32; }
-.toast-mascot { width:44px; height:44px; flex:none; }
-.commit-spin { width:23px; height:23px; flex:none; animation:commit-pulse 650ms linear infinite; }
+.toast-mascot { width:52.8px; height:52.8px; flex:none; }
+.commit-spin { width:27.6px; height:27.6px; flex:none; animation:commit-pulse 650ms linear infinite; }
+/* Slide + fade: entra de baixo para cima e sai pelo mesmo caminho. */
+#toast.toast-enter { animation:toast-slide-in var(--toast-enter) var(--ease-soft) both; }
+#toast.toast-exit { animation:toast-slide-out var(--toast-exit) ease-in both; pointer-events:none; }
+@keyframes toast-slide-in {
+    from { opacity:0; transform:translateY(calc(100% + 22px)); }
+    to { opacity:1; transform:translateY(0); }
+}
+@keyframes toast-slide-out {
+    from { opacity:1; transform:translateY(0); }
+    to { opacity:0; transform:translateY(calc(100% + 22px)); }
+}
+@media(max-width:480px) {
+    #toast { right:14px; bottom:14px; }
+}
 @keyframes commit-pulse { 0% {transform:rotate(0deg)} 10.76923077%,100% {transform:rotate(360deg)} }
 /* Frente de caixa: sem animação de troca de tela, pesquisa ou carrinho. */
 .pos-active #content, .pos-active #content button, .pos-active #content input, .pos-active #content select { animation:none; transition:none; transform:none; }
