@@ -101,9 +101,28 @@ function notify(t, kind = 'info') {
         spin.src = 'assets/flower-spin.svg'; spin.alt = ''; spin.className = 'commit-spin';
         toast.append(spin);
     }
-    toast.hidden = false;
+    // Cancela inclusive a saída anterior quando chega uma nova notificação.
     clearTimeout(timer);
-    timer = setTimeout(() => { toast.hidden = true; }, 3500);
+    toast.classList.remove('toast-enter', 'toast-exit');
+    toast.hidden = false;
+    void toast.offsetWidth; // Reinicia a animação em notificações consecutivas.
+    toast.classList.add('toast-enter');
+    timer = setTimeout(() => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            toast.hidden = true;
+            toast.classList.remove('toast-enter');
+            return;
+        }
+        toast.classList.remove('toast-enter');
+        toast.classList.add('toast-exit');
+        // Lê a duração do CSS; permite ajustar a saída sem alterar o JS.
+        const duration = getComputedStyle(toast).animationDuration.split(',')[0].trim();
+        const exitMs = parseFloat(duration) * (duration.endsWith('ms') ? 1 : 1000);
+        timer = setTimeout(() => {
+            toast.hidden = true;
+            toast.classList.remove('toast-exit');
+        }, Number.isFinite(exitMs) ? exitMs : 260);
+    }, 3500);
 }
 
 // Uma operação de negócio = uma gravação; sem sucesso falso e sem no-op.

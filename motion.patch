@@ -1,0 +1,95 @@
+--- a/style.css
++++ b/style.css
+@@ -703,3 +703,16 @@
+     .profile { gap:6px; }
+ }
+ @media(prefers-reduced-motion:reduce) { #app aside,#app main { transition:none; } }
++
++/* alpha.2 | Hover mais escuro sem perder a indicação do módulo ativo. */
++#navigation button:hover, #navigation button:focus-visible {
++    background: #241a14;
++    color: #fff;
++    filter: none;
++}
++#navigation button.active:hover, #navigation button.active:focus-visible {
++    background: #241a14;
++    box-shadow: inset 3px 0 var(--gold);
++}
++.module-tile:hover, .module-tile:focus-visible { background: #e9e3d7; }
++.module-tile.featured:hover, .module-tile.featured:focus-visible { background: #bd973a; }
+--- a/animations.css
++++ b/animations.css
+@@ -16,13 +16,35 @@
+ #login-loading { position:fixed; inset:0; z-index:40; display:grid; place-content:center; justify-items:center; gap:14px; background:var(--paper); color:var(--brown); }
+ #login-loading img { width:64px; animation:continuous-spin 1.6s linear infinite; }
+ @keyframes continuous-spin { to { transform:rotate(360deg); } }
+-#toast { display:flex; align-items:center; gap:12px; max-width:min(400px,calc(100vw - 28px)); padding:14px 16px; border-radius:7px; box-shadow:0 6px 24px #36292124; animation:soft-in 250ms var(--ease-soft) both; }
+-#toast strong, #toast span { display:block; }
+-#toast span { font-size:13px; margin-top:3px; overflow-wrap:anywhere; }
++/* Toast: dimensões ampliadas em 20%, sem scale que conflite com o slide. */
++:root { --toast-enter:320ms; --toast-exit:260ms; }
++#toast {
++    display:flex; align-items:center; gap:14.4px;
++    max-width:min(480px,calc(100vw - 28px));
++    padding:16.8px 19.2px; border-radius:8.4px;
++    box-shadow:0 6px 24px #36292124; font-size:16.8px;
++}
++#toast > div { min-width:0; }
++#toast strong, #toast span { display:block; overflow-wrap:anywhere; }
++#toast span { font-size:15.6px; margin-top:3.6px; }
+ #toast[data-kind="commit"] { color:var(--brown); background:#fffaf0; border:1px solid #d4af50; }
+ #toast[data-kind="error"] { background:#813c32; }
+-.toast-mascot { width:44px; height:44px; flex:none; }
+-.commit-spin { width:23px; height:23px; flex:none; animation:commit-pulse 650ms linear infinite; }
++.toast-mascot { width:52.8px; height:52.8px; flex:none; }
++.commit-spin { width:27.6px; height:27.6px; flex:none; animation:commit-pulse 650ms linear infinite; }
++/* Slide + fade: entra de baixo para cima e sai pelo mesmo caminho. */
++#toast.toast-enter { animation:toast-slide-in var(--toast-enter) var(--ease-soft) both; }
++#toast.toast-exit { animation:toast-slide-out var(--toast-exit) ease-in both; pointer-events:none; }
++@keyframes toast-slide-in {
++    from { opacity:0; transform:translateY(calc(100% + 22px)); }
++    to { opacity:1; transform:translateY(0); }
++}
++@keyframes toast-slide-out {
++    from { opacity:1; transform:translateY(0); }
++    to { opacity:0; transform:translateY(calc(100% + 22px)); }
++}
++@media(max-width:480px) {
++    #toast { right:14px; bottom:14px; }
++}
+ @keyframes commit-pulse { 0% {transform:rotate(0deg)} 10.76923077%,100% {transform:rotate(360deg)} }
+ /* Frente de caixa: sem animação de troca de tela, pesquisa ou carrinho. */
+ .pos-active #content, .pos-active #content button, .pos-active #content input, .pos-active #content select { animation:none; transition:none; transform:none; }
+--- a/script.js
++++ b/script.js
+@@ -101,9 +101,28 @@
+         spin.src = 'assets/flower-spin.svg'; spin.alt = ''; spin.className = 'commit-spin';
+         toast.append(spin);
+     }
++    // Cancela inclusive a saída anterior quando chega uma nova notificação.
++    clearTimeout(timer);
++    toast.classList.remove('toast-enter', 'toast-exit');
+     toast.hidden = false;
+-    clearTimeout(timer);
+-    timer = setTimeout(() => { toast.hidden = true; }, 3500);
++    void toast.offsetWidth; // Reinicia a animação em notificações consecutivas.
++    toast.classList.add('toast-enter');
++    timer = setTimeout(() => {
++        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
++            toast.hidden = true;
++            toast.classList.remove('toast-enter');
++            return;
++        }
++        toast.classList.remove('toast-enter');
++        toast.classList.add('toast-exit');
++        // Lê a duração do CSS; permite ajustar a saída sem alterar o JS.
++        const duration = getComputedStyle(toast).animationDuration.split(',')[0].trim();
++        const exitMs = parseFloat(duration) * (duration.endsWith('ms') ? 1 : 1000);
++        timer = setTimeout(() => {
++            toast.hidden = true;
++            toast.classList.remove('toast-exit');
++        }, Number.isFinite(exitMs) ? exitMs : 260);
++    }, 3500);
+ }
+ 
+ // Uma operação de negócio = uma gravação; sem sucesso falso e sem no-op.

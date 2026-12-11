@@ -1,0 +1,17 @@
+ CHANGELOG.md              |  18 [32m++++[m
+ README.md                 |  20 [32m++[m[31m--[m
+ animations.css            |  29 [32m++++++[m
+ assets/flower-smile.svg   |   1 [32m+[m
+ assets/flower-spin.svg    |   1 [32m+[m
+ demo-config.js            |   4 [32m+[m[31m-[m
+ docs/FUNCIONALIDADES.md   |  14 [32m++[m[31m-[m
+ docs/MOTION-NAVIGATION.md |  34 [32m+++++++[m
+ docs/TESTES.md            |  38 [32m+++[m[31m----[m
+ index.html                |  19 [32m++[m[31m--[m
+ navigation.js             | 113 [32m+++++++++++++++++++++[m
+ portal.js                 |  72 [32m+++++++++[m[31m-----[m
+ produtos_girassol.json    |   1 [31m-[m
+ script.js                 | 249 [32m+++++++++++++++++++[m[31m---------------------------[m
+ style.css                 |  34 [32m++++++[m[31m-[m
+ tests/test_demo.py        |  78 [32m+++++++++++++[m[31m--[m
+ 16 files changed, 501 insertions(+), 224 deletions(-)
