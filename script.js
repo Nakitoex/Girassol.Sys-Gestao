@@ -124,6 +124,10 @@ function go(p) {
     render();
 }
 
+document.querySelectorAll('nav button').forEach(b => {
+    b.onclick = () => go(b.dataset.page);
+});
+
 // ==========================================
 // COMPONENTES VISUAIS
 // ==========================================
@@ -264,6 +268,11 @@ function listProducts(list, stock = false) {
             badge(p),
 
             canAct(stock ? 'move' : 'product') ? btn(stock ? 'Movimentar' : 'Editar', stock ? 'move' : 'product', p.id) : 'Consulta'
+            btn(
+                stock ? 'Movimentar' : 'Editar',
+                stock ? 'move' : 'product',
+                p.id
+            )
         ])
     );
 }
@@ -433,6 +442,10 @@ function catalog() {
 
         (
             page === 'products' && canAct('product')
+        btn('Exportar CSV', 'export') +
+
+        (
+            page === 'products'
                 ? btn('Importar catálogo', 'import') +
                   btn('+ Produto', 'product', '', 'primary')
                 : ''
@@ -925,6 +938,7 @@ function editEmployee(id) {
 // ==========================================
 
 function salesHistory() {
+function history() {
     return panel(
         'Histórico de vendas',
 
@@ -937,6 +951,7 @@ function salesHistory() {
             ],
 
             state.sales.filter(s => session.role !== 'cashier' || s.employeeId === session.employeeId).map(s => [
+            state.sales.map(s => [
                 esc(s.date),
                 esc(s.employee),
                 esc(s.payment),
@@ -955,6 +970,7 @@ function sales() {
         'Frente de caixa',
 
         'Venda simulada · ' + esc(session.terminal || 'Terminal não selecionado') + ' · ' + esc(employee().name)
+        'Registre vendas simuladas com baixa automática.'
 
     ) + `
 
@@ -986,9 +1002,22 @@ function sales() {
 
                     <div class="field">
 
-                        <label>Operador autenticado</label>
-                        <strong>${esc(employee().name)}</strong>
-                        ${session.terminal ? `<small>Terminal: ${esc(session.terminal)}</small>` : `<label for="sale-terminal">ID do caixa</label><select id="sale-terminal"><option value="">Selecione um terminal</option>${DEMO.terminals.map(t=>`<option>${t}</option>`).join('')}</select>`}
+                        <label>
+                            Funcionário
+                        </label>
+
+                        <select id="cashier">
+
+                            ${state.team.map(e => `
+
+                                <option value="${e.id}">
+                                    ${esc(e.name)}
+                                </option>
+
+                            `).join('')}
+
+                        </select>
+
                     </div>
 
                     <div class="field">
@@ -1016,7 +1045,7 @@ function sales() {
 
         </div>
 
-    ` + salesHistory();
+    ` + history();
 }
 
 function saleResults() {
@@ -1181,9 +1210,9 @@ function finish() {
         return notify('Verifique o estoque.');
     }
 
-    const e = employee();
-    const terminal = session.terminal || $('#sale-terminal')?.value;
-    if (!DEMO.terminals.includes(terminal)) return notify('Selecione um terminal de caixa.');
+    const e = state.team.find(
+        x => x.id === Number($('#cashier').value)
+    );
 
     if (!e) {
         return notify('Selecione um funcionário.');
@@ -1192,9 +1221,6 @@ function finish() {
     const s = {
         date: new Date().toLocaleString('pt-BR'),
         employee: e.name,
-        employeeId: e.id,
-        terminal,
-        items: cart.map(i=>{const p=state.products.find(x=>x.id===i.id);return {productId:p.id, name:p.name, qty:i.qty, price:p.price, cost:p.cost};}),
         payment: $('#payment').value,
         total: total(),
         cost: 0
@@ -1317,7 +1343,7 @@ function finance() {
 
         </div>
 
-    ` + salesHistory();
+    ` + history();
 }
 
 // ==========================================
@@ -1325,9 +1351,7 @@ function finance() {
 // ==========================================
 
 function render() {
-    if (!canAccess(page)) return;
     const views = {
-        home: workspace, profile: personalProfile, schedule: personalSchedule, attendance: personalAttendance,
         dashboard,
         products: catalog,
         stock: catalog,
@@ -1363,14 +1387,6 @@ function render() {
     }
 
     if (page === 'sales') {
-        $('#saleSearch').addEventListener('keydown', e=>{
-            if (e.key !== 'Enter') return;
-            e.preventDefault();
-            const code=e.target.value.trim();
-            const p=state.products.find(p=>code && (p.code===code || String(p.ean||'').split(',').map(x=>x.trim()).includes(code)));
-            if (p && p.price>0) {add(p.id);e.target.select();}
-            else notify('Código não encontrado.');
-        });
         $('#saleSearch').oninput = e => {
             query = e.target.value;
 
@@ -1379,7 +1395,6 @@ function render() {
 
         saleResults();
         drawCart();
-        $('#saleSearch').focus();
     }
 }
 
@@ -1387,31 +1402,62 @@ function render() {
 // IMPORTAÇÃO DO CATÁLOGO JSON
 // ==========================================
 
-// Importação apenas aditiva: não sobrescreve saldos ou apaga histórico.
 $('#file').onchange = async e => {
-    const current = session;
     try {
-        if (!canAct('import') || !e.target.files.length) return;
-        const a = JSON.parse(await e.target.files[0].text());
-        if (session !== current || !canAct('import')) return;
-        const seen = new Set(state.products.map(p=>p.code));
-        let id = nextId(state.products);
-        if (!Array.isArray(a) || !a.length) throw Error('Catálogo vazio ou inválido.');
-        const additions = [];
-        for (const p of a) {
-            if (!p || typeof p.name !== 'string' || !p.name.trim() || p.code == null || !String(p.code).trim() || !['stock','price','cost','min'].every(k=>p[k] !== null && p[k] !== '' && Number.isFinite(Number(p[k]))) || ['price','cost','min'].some(k=>Number(p[k])<0)) throw Error('Registro inválido.');
-            const code=String(p.code).trim();
-            if (seen.has(code)) continue;
-            seen.add(code);
-            additions.push({id:id++,code,name:p.name.trim(),ean:String(p.ean||''),stock:Number(p.stock),price:Number(p.price),cost:Number(p.cost),min:Number(p.min),supplier:String(p.supplier||'')});
+        const a = JSON.parse(
+            await e.target.files[0].text()
+        );
+
+        if (
+            !Array.isArray(a) ||
+            !a.length ||
+
+            a.some(p =>
+                !p ||
+                typeof p.name !== 'string' ||
+                p.code == null ||
+                !Number.isFinite(Number(p.stock)) ||
+                !Number.isFinite(Number(p.price))
+            )
+        ) {
+            throw Error('Catálogo inválido.');
         }
-        if (!additions.length) return notify('Nenhum código novo para importar.');
-        if (!confirm(`Adicionar ${additions.length} produtos novos? Códigos existentes serão ignorados.`)) return;
-        state.products.push(...additions);
-        save(`${additions.length} produtos adicionados; histórico preservado.`);
+
+        if (
+            !confirm(
+                'Substituir catálogo e reiniciar vendas e movimentações?'
+            )
+        ) {
+            return;
+        }
+
+        state.products = a.map((p, i) => ({
+            ...p,
+
+            id: i + 1,
+            code: String(p.code),
+            stock: Number(p.stock),
+            price: Number(p.price),
+            cost: Number(p.cost) || 0,
+            min: Number(p.min) || 0
+        }));
+
+        state.sales = [];
+        state.moves = [];
+        cart = [];
+
+        save(
+            num(a.length) + ' produtos importados.'
+        );
+
         go('products');
-    } catch (e) { notify('Não foi possível importar: '+e.message); }
-    finally { $('#file').value=''; }
+
+    } catch (e) {
+        notify('Não foi possível importar o catálogo.');
+
+    } finally {
+        $('#file').value = '';
+    }
 };
 
 // ==========================================
@@ -1423,7 +1469,7 @@ function exportCSV() {
 
         String(x ?? '')
             .replace(
-                /^[\s]*[=+@-]|^[\t\r\n]/,
+                /^[=+@-]/,
                 m => typeof x === 'number'
                     ? m
                     : "'" + m
@@ -1492,9 +1538,6 @@ document.addEventListener('click', e => {
         return;
     }
 
-    if (!session) return;
-    const action = b.dataset.action;
-    if (!['go','prev','next'].includes(action) && !canAct(action)) return notify('Operação não permitida neste perfil.');
     const raw = b.dataset.id;
 
     const id = raw
@@ -1551,4 +1594,14 @@ document.addEventListener('click', e => {
     }
 });
 
-// Inicialização do portal em portal.js.
+// ==========================================
+// INICIALIZAÇÃO DO SISTEMA
+// ==========================================
+
+$('#date').textContent =
+    new Date().toLocaleDateString('pt-BR');
+
+go('dashboard');
+
+$('#js-status').textContent =
+    '● JavaScript conectado';
