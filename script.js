@@ -24,94 +24,13 @@ const money = n => Number(n).toLocaleString('pt-BR', {
 
 const num = n => Number(n).toLocaleString('pt-BR');
 
-const key = 'girassol-separado-v5';
-
-// ==========================================
-// PRODUTOS INICIAIS
-// ==========================================
-
-const products = [
-    [
-        '4747',
-        'FEIJAO CARIOCA KICALDO',
-        10.99, 7.95, -7, 0,
-        'ATACADAO S.A.'
-    ],
-    [
-        '5691',
-        'MORAN IOG PPA',
-        5.49, 3.02, -2, 0,
-        'PPA ATACADISTA LTDA'
-    ],
-    [
-        '5273',
-        'MACARRÃO CRISTAL ESPAGUETE SÊMOLA Nº 8',
-        5.49, 3.10, -27, 0,
-        'ATACADAO S.A.'
-    ],
-    [
-        '5692',
-        'Crist penne',
-        6.49, 3.57, 4, 0,
-        'ATACADAO S.A.'
-    ],
-    [
-        '7896678401026',
-        'TEMPE ALHO SAL',
-        4.49, 2.47, 6, 3,
-        'SATELITE COMERCIO DE ALIMENTOS LTDA'
-    ],
-    [
-        '10000',
-        'PASTILHA TIC TAC',
-        4.49, 2.07, -46, 2,
-        'BRASSOL BRASILIA ALIM. E SORVETES LTDA'
-    ]
-].map(([code, name, price, cost, stock, min, supplier], i) => ({
-    id: i + 1,
-    code,
-    name,
-    price,
-    cost,
-    stock,
-    min,
-    supplier
-}));
-
-// ==========================================
-// FUNCIONÁRIOS
-// ==========================================
-
-const team = [
-    'Paulo',
-    'Ueidila',
-    'Bruno',
-    'Joao',
-    'Guilherme',
-    'Samantha',
-    'Vanessa',
-    'Aline',
-    'Yasmin'
-].map((name, i) => ({
-    id: i + 1,
-    name,
-    role: [
-        'Gerente geral',
-        'Administrativo',
-        'Repositor',
-        'Estoquista',
-        'Compras',
-        'Caixa',
-        'Caixa',
-        'Atendimento',
-        'Atendimento'
-    ][i],
-    shift: i === 6 || i === 7
-        ? 'Tarde'
-        : i === 0 || i === 3 || i === 8
-            ? 'Integral'
-            : 'Manhã'
-}));
+// Nova chave: a demonstração não carrega nem modifica dados da v0.1.0.
+const key = 'girassol-demo-v020-alpha1';
+const products = DEMO.products;
+const team = DEMO.team;
+let session = null;
+const canAccess = p => !!session && DEMO.roles[session.role].includes(p);
+const canAct = a => !!session && DEMO.actions[session.role].includes(a);
 
 // ==========================================
 // ARMAZENAMENTO LOCAL
@@ -137,7 +56,7 @@ try {
     console.warn('Armazenamento local indisponível.');
 }
 
-let page = 'dashboard';
+let page = 'home';
 let query = '';
 let filter = 'all';
 let offset = 0;
@@ -146,6 +65,7 @@ let submit;
 let timer;
 
 const labels = {
+    home: 'Meu espaço', profile: 'Meu perfil', schedule: 'Minha escala', attendance: 'Meu ponto',
     dashboard: 'Visão geral',
     products: 'Produtos',
     stock: 'Estoque',
@@ -184,7 +104,10 @@ function save(t) {
 // ==========================================
 
 function go(p) {
+    if (!session) return;
+    if (!canAccess(p)) { notify('Acesso não permitido neste perfil.'); p = 'home'; }
     page = p;
+    window.history.replaceState(null, '', '#' + p);
     query = '';
     filter = 'all';
     offset = 0;
@@ -344,6 +267,7 @@ function listProducts(list, stock = false) {
             num(p.stock),
             badge(p),
 
+            canAct(stock ? 'move' : 'product') ? btn(stock ? 'Movimentar' : 'Editar', stock ? 'move' : 'product', p.id) : 'Consulta'
             btn(
                 stock ? 'Movimentar' : 'Editar',
                 stock ? 'move' : 'product',
@@ -514,6 +438,10 @@ function catalog() {
         labels[page],
         'Consulte e gerencie os registros.',
 
+        (canAct('export') ? btn('Exportar CSV', 'export') : '') +
+
+        (
+            page === 'products' && canAct('product')
         btn('Exportar CSV', 'export') +
 
         (
@@ -717,6 +645,7 @@ $('#cancel').onclick = () => {
 $('#form').onsubmit = e => {
     e.preventDefault();
 
+    if (!session || typeof submit !== 'function') return;
     if (submit(new FormData(e.target)) !== false) {
         $('#modal').close();
     }
@@ -736,6 +665,8 @@ function nextId(a) {
 function log(p, type, before) {
     state.moves.unshift({
         date: new Date().toLocaleString('pt-BR'),
+        employee: employee()?.name || 'Demo',
+        productId: p.id,
         name: p.name,
         type,
         before,
@@ -1006,6 +937,7 @@ function editEmployee(id) {
 // HISTÓRICO DE VENDAS
 // ==========================================
 
+function salesHistory() {
 function history() {
     return panel(
         'Histórico de vendas',
@@ -1018,6 +950,7 @@ function history() {
                 'Total'
             ],
 
+            state.sales.filter(s => session.role !== 'cashier' || s.employeeId === session.employeeId).map(s => [
             state.sales.map(s => [
                 esc(s.date),
                 esc(s.employee),
@@ -1036,6 +969,7 @@ function sales() {
     return heading(
         'Frente de caixa',
 
+        'Venda simulada · ' + esc(session.terminal || 'Terminal não selecionado') + ' · ' + esc(employee().name)
         'Registre vendas simuladas com baixa automática.'
 
     ) + `
