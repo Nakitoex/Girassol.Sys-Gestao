@@ -63,6 +63,8 @@ let offset = 0;
 let cart = [];
 let submit;
 let timer;
+let committedState = JSON.stringify(state); // Último estado confirmado no armazenamento.
+let modalBaseline = null;
 
 const labels = {
     home: 'Meu espaço', profile: 'Meu perfil', schedule: 'Minha escala', attendance: 'Meu ponto',
@@ -79,54 +81,53 @@ const labels = {
 // NOTIFICAÇÕES
 // ==========================================
 
-function notify(t) {
-    $('#toast').textContent = t;
-    $('#toast').hidden = false;
-
-    clearTimeout(timer);
-
-    timer = setTimeout(() => {
-        $('#toast').hidden = true;
-    }, 3500);
-}
-
-function save(t) {
-    try {
-        localStorage.setItem(key, JSON.stringify(state));
-        notify(t);
-    } catch (e) {
-        notify(t + ' (não persistido no navegador)');
+// Notificações de interface não são confirmações de gravação.
+function notify(t, kind = 'info') {
+    const toast = $('#toast');
+    toast.replaceChildren();
+    toast.dataset.kind = kind;
+    if (kind === 'commit') {
+        const mascot = document.createElement('img');
+        mascot.src = 'assets/flower-smile.svg'; mascot.alt = ''; mascot.className = 'toast-mascot';
+        toast.append(mascot);
     }
+    const text = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = kind === 'commit' ? 'Alteração salva' : kind === 'error' ? 'Atenção' : 'Girassol';
+    const message = document.createElement('span'); message.textContent = t;
+    text.append(title, message); toast.append(text);
+    if (kind === 'commit') {
+        const spin = document.createElement('img');
+        spin.src = 'assets/flower-spin.svg'; spin.alt = ''; spin.className = 'commit-spin';
+        toast.append(spin);
+    }
+    toast.hidden = false;
+    clearTimeout(timer);
+    timer = setTimeout(() => { toast.hidden = true; }, 3500);
 }
 
-// ==========================================
-// NAVEGAÇÃO
-// ==========================================
-
-function go(p) {
-    if (!session) return;
-    if (!canAccess(p)) { notify('Acesso não permitido neste perfil.'); p = 'home'; }
-    page = p;
-    window.history.replaceState(null, '', '#' + p);
-    query = '';
-    filter = 'all';
-    offset = 0;
-
-    $('#breadcrumb').textContent = labels[p];
-
-    document.querySelectorAll('nav button').forEach(b => {
-        b.classList.toggle(
-            'active',
-            b.dataset.page === p
-        );
-    });
-
-    render();
+// Uma operação de negócio = uma gravação; sem sucesso falso e sem no-op.
+// A chave alpha.1 permanece para preservar os dados da demonstração existente.
+function save(t) {
+    const next = JSON.stringify(state);
+    if (next === committedState) { notify('Nenhuma alteração para salvar.'); return true; }
+    try {
+        localStorage.setItem(key, next);
+        committedState = next;
+    } catch (e) {
+        state = JSON.parse(committedState);
+        // O callback do formulário pode referenciar objetos antigos; reabra para tentar novamente.
+        if ($('#modal').open) $('#modal').close();
+        render();
+        notify('Não foi possível gravar. Alteração desfeita; tente novamente.', 'error');
+        return false;
+    }
+    notify(t, 'commit');
+    return true;
 }
 
-document.querySelectorAll('nav button').forEach(b => {
-    b.onclick = () => go(b.dataset.page);
-});
+// NAVEGAÇÃO: implementação em navigation.js.
+function go(p) { return navigate(p); }
 
 // ==========================================
 // COMPONENTES VISUAIS
@@ -268,11 +269,6 @@ function listProducts(list, stock = false) {
             badge(p),
 
             canAct(stock ? 'move' : 'product') ? btn(stock ? 'Movimentar' : 'Editar', stock ? 'move' : 'product', p.id) : 'Consulta'
-            btn(
-                stock ? 'Movimentar' : 'Editar',
-                stock ? 'move' : 'product',
-                p.id
-            )
         ])
     );
 }
@@ -442,10 +438,6 @@ function catalog() {
 
         (
             page === 'products' && canAct('product')
-        btn('Exportar CSV', 'export') +
-
-        (
-            page === 'products'
                 ? btn('Importar catálogo', 'import') +
                   btn('+ Produto', 'product', '', 'primary')
                 : ''
@@ -631,6 +623,7 @@ function modal(t, fields, fn) {
     submit = fn;
 
     $('#modal').showModal();
+    modalBaseline = formSnapshot();
 }
 
 function fail(t) {
@@ -638,9 +631,9 @@ function fail(t) {
     return false;
 }
 
-$('#cancel').onclick = () => {
-    $('#modal').close();
-};
+$('#cancel').onclick = () => { if (allowDiscardForm()) $('#modal').close(); };
+$('#modal').addEventListener('cancel', e => { if (!allowDiscardForm()) e.preventDefault(); });
+$('#modal').addEventListener('close', () => { if (!$('#modal').open) { modalBaseline = null; submit = null; } });
 
 $('#form').onsubmit = e => {
     e.preventDefault();
@@ -762,7 +755,7 @@ function editProduct(id) {
                 });
             }
 
-            save('Produto salvo.');
+            if (!save('Produto salvo.')) return false;
             render();
         }
     );
@@ -824,9 +817,9 @@ function move(id) {
                     ? before - q
                     : q;
 
-            log(p, t, before);
+            if (p.stock !== before) log(p, t, before);
 
-            save('Estoque atualizado.');
+            if (!save('Estoque atualizado.')) return false;
             render();
         }
     );
@@ -927,7 +920,7 @@ function editEmployee(id) {
                 });
             }
 
-            save('Funcionário salvo.');
+            if (!save('Funcionário salvo.')) return false;
             render();
         }
     );
@@ -938,7 +931,6 @@ function editEmployee(id) {
 // ==========================================
 
 function salesHistory() {
-function history() {
     return panel(
         'Histórico de vendas',
 
@@ -950,10 +942,9 @@ function history() {
                 'Total'
             ],
 
-            state.sales.filter(s => session.role !== 'cashier' || s.employeeId === session.employeeId).map(s => [
-            state.sales.map(s => [
+            state.sales.filter(s => session.role === 'terminal' ? s.terminal === session.terminal : session.role !== 'cashier' || s.employeeId === session.employeeId).map(s => [
                 esc(s.date),
-                esc(s.employee),
+                esc(session.role === 'terminal' ? 'Terminal ' + s.terminal : s.employee),
                 esc(s.payment),
                 money(s.total)
             ])
@@ -970,7 +961,6 @@ function sales() {
         'Frente de caixa',
 
         'Venda simulada · ' + esc(session.terminal || 'Terminal não selecionado') + ' · ' + esc(employee().name)
-        'Registre vendas simuladas com baixa automática.'
 
     ) + `
 
@@ -1002,22 +992,9 @@ function sales() {
 
                     <div class="field">
 
-                        <label>
-                            Funcionário
-                        </label>
-
-                        <select id="cashier">
-
-                            ${state.team.map(e => `
-
-                                <option value="${e.id}">
-                                    ${esc(e.name)}
-                                </option>
-
-                            `).join('')}
-
-                        </select>
-
+                        <label>${session.role === 'terminal' ? 'Identificação demonstrativa' : 'Operador autenticado'}</label>
+                        <strong>${esc(employee().name)}</strong>
+                        ${session.terminal ? `<small>Terminal: ${esc(session.terminal)}</small>` : `<label for="sale-terminal">ID do caixa</label><select id="sale-terminal"><option value="">Selecione um terminal</option>${DEMO.terminals.map(t=>`<option>${t}</option>`).join('')}</select>`}
                     </div>
 
                     <div class="field">
@@ -1045,7 +1022,7 @@ function sales() {
 
         </div>
 
-    ` + history();
+    ` + salesHistory();
 }
 
 function saleResults() {
@@ -1210,9 +1187,9 @@ function finish() {
         return notify('Verifique o estoque.');
     }
 
-    const e = state.team.find(
-        x => x.id === Number($('#cashier').value)
-    );
+    const e = employee();
+    const terminal = session.terminal || $('#sale-terminal')?.value;
+    if (!DEMO.terminals.includes(terminal)) return notify('Selecione um terminal de caixa.');
 
     if (!e) {
         return notify('Selecione um funcionário.');
@@ -1221,6 +1198,9 @@ function finish() {
     const s = {
         date: new Date().toLocaleString('pt-BR'),
         employee: e.name,
+        employeeId: e.id,
+        terminal,
+        items: cart.map(i=>{const p=state.products.find(x=>x.id===i.id);return {productId:p.id, name:p.name, qty:i.qty, price:p.price, cost:p.cost};}),
         payment: $('#payment').value,
         total: total(),
         cost: 0
@@ -1242,9 +1222,8 @@ function finish() {
 
     state.sales.unshift(s);
 
+    if (!save('Venda concluída.')) return;
     cart = [];
-
-    save('Venda concluída.');
 
     render();
 }
@@ -1343,7 +1322,7 @@ function finance() {
 
         </div>
 
-    ` + history();
+    ` + salesHistory();
 }
 
 // ==========================================
@@ -1351,7 +1330,9 @@ function finance() {
 // ==========================================
 
 function render() {
+    if (!canAccess(page)) return;
     const views = {
+        home: workspace, profile: personalProfile, schedule: personalSchedule, attendance: personalAttendance,
         dashboard,
         products: catalog,
         stock: catalog,
@@ -1387,6 +1368,14 @@ function render() {
     }
 
     if (page === 'sales') {
+        $('#saleSearch').addEventListener('keydown', e=>{
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            const code=e.target.value.trim();
+            const p=state.products.find(p=>code && (p.code===code || String(p.ean||'').split(',').map(x=>x.trim()).includes(code)));
+            if (p && p.price>0) {add(p.id);e.target.select();}
+            else notify('Código não encontrado.');
+        });
         $('#saleSearch').oninput = e => {
             query = e.target.value;
 
@@ -1395,6 +1384,8 @@ function render() {
 
         saleResults();
         drawCart();
+        restoreSaleControls();
+        $('#saleSearch').focus();
     }
 }
 
@@ -1402,62 +1393,31 @@ function render() {
 // IMPORTAÇÃO DO CATÁLOGO JSON
 // ==========================================
 
+// Importação apenas aditiva: não sobrescreve saldos ou apaga histórico.
 $('#file').onchange = async e => {
+    const current = session;
     try {
-        const a = JSON.parse(
-            await e.target.files[0].text()
-        );
-
-        if (
-            !Array.isArray(a) ||
-            !a.length ||
-
-            a.some(p =>
-                !p ||
-                typeof p.name !== 'string' ||
-                p.code == null ||
-                !Number.isFinite(Number(p.stock)) ||
-                !Number.isFinite(Number(p.price))
-            )
-        ) {
-            throw Error('Catálogo inválido.');
+        if (!canAct('import') || !e.target.files.length) return;
+        const a = JSON.parse(await e.target.files[0].text());
+        if (session !== current || !canAct('import')) return;
+        const seen = new Set(state.products.map(p=>p.code));
+        let id = nextId(state.products);
+        if (!Array.isArray(a) || !a.length) throw Error('Catálogo vazio ou inválido.');
+        const additions = [];
+        for (const p of a) {
+            if (!p || typeof p.name !== 'string' || !p.name.trim() || p.code == null || !String(p.code).trim() || !['stock','price','cost','min'].every(k=>p[k] !== null && p[k] !== '' && Number.isFinite(Number(p[k]))) || ['price','cost','min'].some(k=>Number(p[k])<0)) throw Error('Registro inválido.');
+            const code=String(p.code).trim();
+            if (seen.has(code)) continue;
+            seen.add(code);
+            additions.push({id:id++,code,name:p.name.trim(),ean:String(p.ean||''),stock:Number(p.stock),price:Number(p.price),cost:Number(p.cost),min:Number(p.min),supplier:String(p.supplier||'')});
         }
-
-        if (
-            !confirm(
-                'Substituir catálogo e reiniciar vendas e movimentações?'
-            )
-        ) {
-            return;
-        }
-
-        state.products = a.map((p, i) => ({
-            ...p,
-
-            id: i + 1,
-            code: String(p.code),
-            stock: Number(p.stock),
-            price: Number(p.price),
-            cost: Number(p.cost) || 0,
-            min: Number(p.min) || 0
-        }));
-
-        state.sales = [];
-        state.moves = [];
-        cart = [];
-
-        save(
-            num(a.length) + ' produtos importados.'
-        );
-
-        go('products');
-
-    } catch (e) {
-        notify('Não foi possível importar o catálogo.');
-
-    } finally {
-        $('#file').value = '';
-    }
+        if (!additions.length) return notify('Nenhum código novo para importar.');
+        if (!confirm(`Adicionar ${additions.length} produtos novos? Códigos existentes serão ignorados.`)) return;
+        state.products.push(...additions);
+        if (!save(`${additions.length} produtos adicionados; histórico preservado.`)) return;
+        if (page === 'products') render(); else go('products');
+    } catch (e) { notify('Não foi possível importar: '+e.message); }
+    finally { $('#file').value=''; }
 };
 
 // ==========================================
@@ -1469,7 +1429,7 @@ function exportCSV() {
 
         String(x ?? '')
             .replace(
-                /^[=+@-]/,
+                /^[\s]*[=+@-]|^[\t\r\n]/,
                 m => typeof x === 'number'
                     ? m
                     : "'" + m
@@ -1538,6 +1498,9 @@ document.addEventListener('click', e => {
         return;
     }
 
+    if (!session) return;
+    const action = b.dataset.action;
+    if (!['go','prev','next'].includes(action) && !canAct(action)) return notify('Operação não permitida neste perfil.');
     const raw = b.dataset.id;
 
     const id = raw
@@ -1594,14 +1557,4 @@ document.addEventListener('click', e => {
     }
 });
 
-// ==========================================
-// INICIALIZAÇÃO DO SISTEMA
-// ==========================================
-
-$('#date').textContent =
-    new Date().toLocaleDateString('pt-BR');
-
-go('dashboard');
-
-$('#js-status').textContent =
-    '● JavaScript conectado';
+// Inicialização do portal em portal.js.

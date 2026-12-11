@@ -1,0 +1,29 @@
+/* Girassol Motion System alpha.2 | CSS nativo, sem CDN.
+   Pulse: giro de 360° nos primeiros 70ms de cada ciclo de 650ms.
+   O indicador acompanha a confirmação local, não simula latência de banco. */
+:root { --motion-fast:150ms; --motion-normal:200ms; --motion-dialog:220ms; --motion-entry:350ms; --ease-soft:cubic-bezier(.2,.75,.25,1); }
+button, input, select, .module-tile, nav button { transition:background-color var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast) var(--ease-soft); }
+button:not(:disabled):active { transform:scale(.98); }
+.module-tile:hover { transform:translateY(-2px); box-shadow:0 5px 15px #36292112; }
+input:focus, select:focus { box-shadow:0 0 0 3px #315f7918; }
+.soft-enter { animation:soft-in var(--motion-entry) var(--ease-soft) both; }
+#content.soft-enter { animation-duration:var(--motion-normal); }
+@keyframes soft-in { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+#app.soft-enter { animation-name:fade-in; }
+@keyframes fade-in { from { opacity:0; } to { opacity:1; } }
+dialog[open] { animation:soft-in var(--motion-dialog) var(--ease-soft) both; }
+dialog[open]::backdrop { animation:fade-in var(--motion-dialog) ease both; }
+#login-loading { position:fixed; inset:0; z-index:40; display:grid; place-content:center; justify-items:center; gap:14px; background:var(--paper); color:var(--brown); }
+#login-loading img { width:64px; animation:continuous-spin 1.6s linear infinite; }
+@keyframes continuous-spin { to { transform:rotate(360deg); } }
+#toast { display:flex; align-items:center; gap:12px; max-width:min(400px,calc(100vw - 28px)); padding:14px 16px; border-radius:7px; box-shadow:0 6px 24px #36292124; animation:soft-in 250ms var(--ease-soft) both; }
+#toast strong, #toast span { display:block; }
+#toast span { font-size:13px; margin-top:3px; overflow-wrap:anywhere; }
+#toast[data-kind="commit"] { color:var(--brown); background:#fffaf0; border:1px solid #d4af50; }
+#toast[data-kind="error"] { background:#813c32; }
+.toast-mascot { width:44px; height:44px; flex:none; }
+.commit-spin { width:23px; height:23px; flex:none; animation:commit-pulse 650ms linear infinite; }
+@keyframes commit-pulse { 0% {transform:rotate(0deg)} 10.76923077%,100% {transform:rotate(360deg)} }
+/* Frente de caixa: sem animação de troca de tela, pesquisa ou carrinho. */
+.pos-active #content, .pos-active #content button, .pos-active #content input, .pos-active #content select { animation:none; transition:none; transform:none; }
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }

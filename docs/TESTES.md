@@ -1,24 +1,24 @@
-# Testes e validação da alpha.1
+# Testes e validação da alpha.2
 
-## Resultado no ambiente de desenvolvimento
+## Resultado nesta entrega
 
-- Sintaxe JavaScript: `node --check` nos três arquivos JS.
-- Chromium + Playwright: suíte `python tests/test_demo.py --inline` executada com sucesso. Foram carregados o HTML/CSS/JS da entrega e usados controles reais do navegador. O ambiente bloqueou navegação por HTTP e file://; o modo inline simula localStorage em memória e reconstitui os dados em nova página. Portanto a persistência real por origem e o carregamento de arquivos por servidor HTTP não foram validados neste ambiente.
-- Cobertura: login válido/inválido, ID de caixa inválido, bloqueio de perfil estoque no PDV, rota financeira restrita, ponto ilustrativo, venda por código, baixa de estoque, vínculo do operador e terminal, restauração simulada, movimentação, navegação do dono, importação aditiva, ausência de erro JavaScript e largura mobile 390 px em portal/workspace.
+- `node --check` nos quatro arquivos JavaScript: aprovado.
+- `python tests/test_demo.py --inline`: aprovado em Chromium/Playwright. O teste utiliza os arquivos HTML/CSS/JS reais com localStorage simulado. Verifica login, rejeição de senha/ID inválido, papel terminal restrito, venda sem operador pessoal, baixa de estoque, persistência simulada, permissões, retorno/avanço, preservação de pesquisa, menu recolhível, proteção de carrinho inclusive no histórico do navegador, preservação de pagamento/terminal, formulário alterado, feedback de commit, ajuste sem mudança, falha de gravação com rollback, importação aditiva e layout mobile 390 px.
+- `python tests/test_demo.py` tentou acessar servidor HTTP temporário, mas Chromium retornou ERR_BLOCKED_BY_ADMINISTRATOR. Carregamento real de recursos por HTTP, persistência real entre recargas e desempenho na rede do mercado precisam ser validados localmente. O modo inline não verifica carregamento dos SVG por URL HTTP.
 
-## Checklist manual no seu computador
+## Checklist manual
 
-- [ ] Abrir o portal no servidor HTTP e testar a tela em 1366×768 e celular.
-- [ ] Entrar em cada conta, conferir menus e sair.
-- [ ] Testar ID CX-99, senha errada e estoquista tentando entrar no caixa.
-- [ ] Acessar `#caixa` sem login e confirmar que exige credenciais.
-- [ ] Entrar em CX-01 como caixa e buscar código 1001 + Enter.
-- [ ] Finalizar venda de R$ 24,90, conferir estoque 32 → 31 (em estado inicial).
-- [ ] Recarregar a página, entrar novamente e conferir persistência.
-- [ ] Abrir meu perfil, ponto e escala; verificar que são exemplos.
-- [ ] Entrar como estoque e registrar uma entrada de 2 unidades.
-- [ ] Entrar como dono e importar `demo_products.json`; histórico deve permanecer.
-- [ ] Testar exportação CSV e cadastro de produto/funcionário.
-- [ ] Medir tempo de resposta no computador do mercado, sem dados reais.
+- [ ] Executar no VS Code/Live Server e conferir as imagens e o portal.
+- [ ] Entrar como caixa pelo ID CX-01; conferir que usuário e senha ficam ocultos e que somente o PDV é acessível.
+- [ ] Testar CX-99 e tentar abrir #finance no modo terminal: acesso não permitido.
+- [ ] Entrar como dono; abrir Produtos, pesquisar arroz, abrir Estoque, voltar e avançar pelo navegador.
+- [ ] Recolher/expandir o menu em desktop e celular.
+- [ ] Movimentar estoque e conferir o mascote sorridente e o giro curto no canto inferior direito.
+- [ ] Ajustar estoque para o mesmo saldo: sem mascote de sucesso.
+- [ ] Alterar formulário e cancelar: verificar confirmação.
+- [ ] Adicionar item no caixa; negar saída, depois aceitar e retornar. Carrinho e pagamento devem permanecer.
+- [ ] Finalizar venda e conferir apenas uma confirmação de gravação.
+- [ ] Recarregar na mesma origem; entrar novamente e verificar dados.
+- [ ] Ativar redução de movimento nas configurações do sistema e confirmar que o giro para.
 
-Não há validação de concorrência, segurança real, hardware de caixa, rede da loja, pagamentos, emissão fiscal ou ponto oficial. Não implantar a alpha em produção.
+Não implantar em produção: segurança, concorrência, rede real, pagamentos, hardware, emissão fiscal e ponto oficial não validados.

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.0-alpha.2 — 2026-12-11
+
+### Added
+- Menu persistente/recolhível, seta de retorno, início e histórico de rotas por sessão.
+- Preservação de filtros, pesquisa, paginação, carrinho, terminal e pagamento.
+- Motion system CSS, girassol de carregamento e mascote sorridente para gravações confirmadas.
+- Confirmação de saída com rascunhos, suporte a redução de movimento e testes adicionais.
+
+### Changed
+- Acesso rápido da demo somente pelo ID; papel `terminal` restrito a vendas. Não identifica funcionário.
+- Feedback de gravação com comparação de estado e reversão em caso de falha.
+- Chave local da alpha.1 mantida para preservar os dados.
+
+### Limitations
+- Sem autenticação real, concorrência, PostgreSQL ou auditoria confiável.
+- Testes em Chromium inline passaram; acesso HTTP local bloqueado no ambiente.
+
+
 ## 0.2.0-alpha.1 — 2026-12-11
 
 ### Added
