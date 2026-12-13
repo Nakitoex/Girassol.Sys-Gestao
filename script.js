@@ -26,8 +26,7 @@ const num = n => Number(n).toLocaleString('pt-BR');
 
 // Nova chave: a demonstração não carrega nem modifica dados da v0.1.0.
 const key = 'girassol-demo-v020-alpha1';
-const products = DEMO.products;
-const team = DEMO.team;
+const { products, team } = DEMO;
 let session = null;
 const canAccess = p => !!session && DEMO.roles[session.role].includes(p);
 const canAct = a => !!session && DEMO.actions[session.role].includes(a);
@@ -1518,7 +1517,7 @@ document.addEventListener('click', e => {
     }
 
     if (!session) return;
-    const action = b.dataset.action;
+    const { action } = b.dataset;
     if (!['go','prev','next'].includes(action) && !canAct(action)) return notify('Operação não permitida neste perfil.');
     const raw = b.dataset.id;
 
